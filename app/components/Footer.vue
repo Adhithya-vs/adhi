@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
   opacity: 0.9;
 }
 
-/* ---------- Region row ---------- */
+
 .region {
   margin-top: clamp(1.2rem, 3vh, 2rem);
   display: flex;
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* ---------- Bottom bar ---------- */
+
 .footer__bottom {
   width: 100%;
   padding: 0 3% 32px;
@@ -488,8 +488,30 @@ onBeforeUnmount(() => {
     transform: none;
   }
 }
+
+/* ---------- MOBILE: remove the big empty gap ----------
+   On desktop the footer is exactly one screen tall (100vh) and the bottom bar is pushed
+   to the bottom. On a tall phone that leaves a large empty band, so here the footer is only
+   as tall as its content. Keep this block LAST so it overrides the rules above. */
+@media (max-width: 700px) {
+  .footer__inner {
+    justify-content: space-between;   /* bottom bar stays pinned to the bottom */
+  }
+
+  .footer__center {
+    flex: 1;                          /* takes all the space above the bottom bar */
+    justify-content: center;          /* title, icons and region stay centred in it */
+    padding-top: 0;
+    gap: clamp(24px, 4vh, 40px);
+  }
+
+  .contact-row,
+  .region {
+    margin-top: 0;                    /* the gap above now controls the spacing */
+  }
+
+  .footer__bottom {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));  /* clears the iPhone home bar */
+  }
+}
 </style>
-
-
-
-

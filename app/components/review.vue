@@ -2,11 +2,15 @@
   <section ref="root" class="gs">
     <header class="gs-head">
       <h2 class="gs-title">Real Stories,<br /><em>Lasting Memories</em></h2>
-      
     </header>
 
-    <!-- Three cards: previous, current, next -->
-    <div class="gs-stage" aria-live="polite">
+    <!-- Cards: on desktop three are visible; on phones only the current one -->
+    <div
+      class="gs-stage"
+      aria-live="polite"
+      @touchstart.passive="onTouchStart"
+      @touchend.passive="onTouchEnd"
+    >
       <article
         v-for="c in cards"
         :key="c.guest.name"
@@ -21,6 +25,20 @@
           <span class="gs-city">{{ c.guest.city }}</span>
         </p>
       </article>
+    </div>
+
+    <!-- Mobile pagination (the profile rail and arrows are hidden on phones) -->
+    <div class="gs-dots" role="group" aria-label="Choose review">
+      <button
+        v-for="(g, i) in guests"
+        :key="g.name"
+        type="button"
+        class="gs-pg"
+        :class="{ 'is-active': i === current }"
+        :aria-label="`Review ${i + 1} of ${n}: ${g.name}`"
+        :aria-current="i === current ? 'true' : null"
+        @click="goTo(i)"
+      ><span /></button>
     </div>
 
     <!-- key changes on every selection, so the line animation replays -->
@@ -139,11 +157,13 @@ let raf = null;
 function animateWave(step) {
   if (typeof window === "undefined" || !step) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // On phones the rail is display:none, so there is nothing to animate
+  if (!listEl.value || !listEl.value.offsetParent) return;
   cancelAnimationFrame(raf);
 
   // measure final slot centres so profiles can slide from their old slot
-  const lis = listEl.value ? Array.from(listEl.value.children) : [];
-  const W = listEl.value ? listEl.value.clientWidth : 1000;
+  const lis = Array.from(listEl.value.children);
+  const W = listEl.value.clientWidth || 1000;
   const centers = lis.map((li) => li.offsetLeft + li.offsetWidth / 2);
   const spacing = centers.length > 1 ? centers[1] - centers[0] : 0;
 
@@ -208,7 +228,33 @@ function go(step) {
   if (!step) return;
   current.value = (((current.value + step) % n) + n) % n;
   animateWave(step);
-  schedule(); // any move (auto or manual) restarts the countdown
+  schedule(); 
+}
+
+// Pagination dots: jump to review i by the SHORTEST way round (-2..+2),
+// so the cards slide a short distance instead of flying across the screen.
+function goTo(i) {
+  if (i === current.value) return;
+  const half = Math.floor(n / 2);
+  const step = ((i - current.value + n + half) % n) - half;
+  go(step);
+}
+
+// ---- Swipe (phones): swipe left = next, swipe right = previous ----
+let touchX = 0;
+let touchY = 0;
+function onTouchStart(e) {
+  const t = e.changedTouches[0];
+  touchX = t.clientX;
+  touchY = t.clientY;
+  clearTimeout(timer); // don't change the card under someone's finger
+}
+function onTouchEnd(e) {
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchX;
+  const dy = t.clientY - touchY;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  else schedule();
 }
 </script>
 
@@ -325,6 +371,9 @@ function go(step) {
   color: #9aa39a;
 }
 
+/* Pagination dots are phone-only */
+.gs-dots { display: none; }
+
 /* Stem grows down from the card on every selection */
 .gs-stem {
   display: block;
@@ -433,18 +482,60 @@ function go(step) {
   .gs-card--m1, .gs-card--p1 { opacity: 0; }
 }
 
-@media (max-width: 600px) {
-  .gs-card { width: min(300px, 86vw); }
-  .gs-list { padding: 0 52px; }
-  .gs-item { width: 52px; }
-  .gs-avatar { width: 46px; height: 46px; }
-  .gs-item.is-active .gs-avatar { width: 62px; height: 62px; }
-  .gs-arrow { width: 40px; height: 40px; }
+/* ───────── MOBILE: one review at a time, with pagination dots ───────── */
+@media (max-width: 700px) {
+  .gs { padding: 48px 20px 56px; }
+
+  .gs-stage {
+    height: 270px;               /* room for longer quotes on narrow screens */
+    margin-top: 32px;
+    touch-action: pan-y;         /* vertical scroll stays native; horizontal swipes change the card */
+  }
+
+  .gs-card { width: min(320px, 100%); }
+
+  /* the avatar rail, wave, arrows and stem give way to the dots */
+  .gs-rail,
+  .gs-stem { display: none; }
+
+  .gs-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  /* the button is the 44px tap target; the span inside is the visible dot */
+  .gs-pg {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gs-pg span {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(18, 56, 42, 0.25);
+    transition: width 0.3s ease, background 0.3s ease;
+  }
+  .gs-pg.is-active span {
+    width: 24px;                 /* active page stretches into a pill */
+    background: var(--gold);
+  }
+  .gs-pg:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; border-radius: 999px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gs-stem { animation: none; }
   .gs-card { transition: none; }
   .gs-avatar { transition: none; }
+  .gs-pg span { transition: none; }
 }
 </style>

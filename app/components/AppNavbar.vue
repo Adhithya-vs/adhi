@@ -101,8 +101,8 @@ watch(() => route.fullPath, closeMenu)
     transparent
   );
 
-  font-family: var(--font-body);   /* secondary: Proza Libre */
-  font-size: 0.9rem;               /* base nav size */
+  font-family: var(--font-body);  
+  font-size: 0.9rem;               
   letter-spacing: 0.18em;
   text-transform: uppercase;
 
@@ -370,37 +370,88 @@ watch(() => route.fullPath, closeMenu)
 }
 
 
-/* =========================
-   MOBILE
-========================= */
+@media (max-width: 900px) {
+  .nav {
+    padding: 1.25rem clamp(1.25rem, 3vw, 2rem);
+    font-size: 0.82rem;
+  }
+
+  .nav__actions {
+    gap: 1.25rem;
+  }
+
+  .nav__logo img {
+    width: 78px;
+  }
+}
 
 @media (max-width: 640px) {
+  .nav {
+    padding: 1rem clamp(1rem, 4vw, 1.5rem);
+    font-size: 0.8rem;
+  }
 
   .nav__link {
     display: none;
   }
 
+  .nav__actions {
+    gap: 0.5rem;
+  }
+
   .nav__logo img {
-    width: 75px;
+    width: 64px;
   }
 
   .nav .nav__menu {
     font-size: 1rem;
+    gap: 0.55rem;
+  }
+
+  .nav__lines {
+    width: 22px;
   }
 
   .nav .nav__cta {
-    font-size: 0.75rem;
-    padding: 0.6rem 1.1rem;
+    font-size: 0.72rem;
+    padding: 0.55rem 0.85rem;
   }
 
   .menu-dropdown {
-    width: 185px;
+    top: calc(100% + 0.75rem);
+    width: min(185px, calc(100vw - 2rem));
   }
 
   .nav .menu-dropdown a {
     font-size: 1rem;
   }
+}
 
+@media (max-width: 360px) {
+  .nav {
+    padding: 0.85rem 0.75rem;
+  }
+
+  .nav .nav__menu {
+    font-size: 0.92rem;
+    gap: 0.45rem;
+  }
+
+  .nav__lines {
+    width: 20px;
+  }
+
+  .nav__logo img {
+    width: 54px;
+  }
+
+  .nav .nav__cta {
+    font-size: 0.65rem;
+    padding: 0.5rem 0.65rem;
+  }
 }
 
 </style>
+
+
+

@@ -8,6 +8,8 @@
           src="/focus-tropical-bg2.png"
           alt="Tropical palms background"
           class="focus-img focus-img--bg"
+          loading="lazy"
+          decoding="async"
           draggable="false"
         />
       </div>
@@ -63,6 +65,8 @@
           src="/focus-tropical-cutout2.png"
           alt="Woman practicing yoga pose cutout"
           class="focus-img focus-img--woman"
+          loading="lazy"
+          decoding="async"
           draggable="false"
         />
       </div>
@@ -85,6 +89,7 @@ const textRef = ref(null)
 const linesRef = ref(null)
 
 let ctx = null
+let mm = null
 
 /* ───────────── pop-up reveal data (measured from the recording) ─────────────
    [panelTop / viewportHeight, content offset / viewportHeight] */
@@ -106,55 +111,52 @@ const sampleOffset = (t) => {
 
 onMounted(() => {
   ctx = gsap.context(() => {
+    const trigger = {
+      trigger: sectionRef.value,
+      start: 'top bottom',
+      end: 'bottom top',
+    }
 
-    const landscapeTargets = [bgRef.value, womanRef.value]
+    /* ───────────── parallax (responsive + reduced-motion aware) ───────────── */
+    mm = gsap.matchMedia()
 
-    gsap.fromTo(
-      landscapeTargets,
-      { yPercent: -3 },
+    mm.add(
       {
-        yPercent: 5,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: sectionRef.value,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
-      }
-    )
+        isMobile: '(max-width: 640px)',
+        reduceMotion: '(prefers-reduced-motion: reduce)',
+      },
+      (context) => {
+        const { isMobile, reduceMotion } = context.conditions
 
+        // People who asked for less motion get a static section.
+        if (reduceMotion) return
 
-    gsap.fromTo(
-      textRef.value,
-      { yPercent: 24, opacity: 0.8 },
-      {
-        yPercent: -26,
-        opacity: 1,
-        ease: 'power1.out',
-        scrollTrigger: {
-          trigger: sectionRef.value,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 0.8,
-        },
-      }
-    )
+        // Background + woman drift together
+        gsap.fromTo(
+          [bgRef.value, womanRef.value],
+          { yPercent: -3 },
+          { yPercent: 5, ease: 'none', scrollTrigger: { ...trigger, scrub: 0.6 } }
+        )
 
+        // Headline rises from behind her.
+        // The mobile section is shorter relative to the wrapper, so the travel is smaller there.
+        gsap.fromTo(
+          textRef.value,
+          { yPercent: isMobile ? 14 : 24, opacity: 0.8 },
+          {
+            yPercent: isMobile ? -14 : -26,
+            opacity: 1,
+            ease: 'power1.out',
+            scrollTrigger: { ...trigger, scrub: 0.8 },
+          }
+        )
 
-    gsap.fromTo(
-      linesRef.value,
-      { yPercent: -2, opacity: 0.3 },
-      {
-        yPercent: 4,
-        opacity: 0.7,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: sectionRef.value,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 0.5,
-        },
+        // Arches
+        gsap.fromTo(
+          linesRef.value,
+          { yPercent: -2, opacity: 0.3 },
+          { yPercent: 4, opacity: 0.7, ease: 'none', scrollTrigger: { ...trigger, scrub: 0.5 } }
+        )
       }
     )
 
@@ -169,8 +171,9 @@ onMounted(() => {
       // content lags below the panel edge, then settles to 0
       gsap.set(wrapEl, { y: sampleOffset(top / vh) * vh })
 
-      // corner radius holds, then shrinks to 0 over the last ~9% of viewport travel
-      const maxR = window.innerWidth < 768 ? 28 : 45
+      // corner radius holds, then shrinks to 0 over the last ~9% of viewport travel.
+      // Phones get no curve at all (maxR = 0); desktop keeps the 45px curve.
+      const maxR = window.innerWidth < 768 ? 0 : 45
       const r = maxR * Math.min(top / (vh * 0.088), 1)
       secEl.style.borderRadius = `${r}px ${r}px 0 0`
     }
@@ -189,7 +192,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  if (ctx) ctx.revert()
+  mm?.revert()
+  ctx?.revert()
 })
 </script>
 
@@ -305,7 +309,6 @@ onBeforeUnmount(() => {
   margin-top: 0.25em;
 }
 
-
 .focus-layer--woman {
   z-index: 3;
   overflow: hidden;
@@ -323,4 +326,62 @@ onBeforeUnmount(() => {
     letter-spacing: 0.25em;
   }
 }
+
+/* =====================================================================
+   MOBILE (up to 640px). Everything above stays as it was for desktop.
+   Only sizing/positioning changes here.
+   ===================================================================== */
+@media (max-width: 640px) {
+  .focus-section {
+    /* TUNING KNOB: which part of the photos stays in frame (0% = left edge, 100% = right edge).
+       Both images use it, so palms and woman stay consistent. Adjust if she sits off-centre. */
+    --focus-pos-x: 50%;
+
+    /* the 16:9 ratio makes the section only ~220px tall on a phone, so drive height from the screen.
+       svh = stable height with the URL bar showing, so it never resizes while scrolling. */
+    aspect-ratio: auto;
+    height: 80vh;
+    height: 80svh;
+    min-height: 28rem;
+    max-height: 46rem;
+
+    /* Safari: keeps the rounded corners clipping the moving layers inside */
+    transform: translateZ(0);
+  }
+
+  .focus-img--bg { object-position: var(--focus-pos-x) center; }
+  .focus-img--woman { object-position: var(--focus-pos-x) bottom; }
+
+  /* arches: size by HEIGHT so they keep their proportions.
+     48.8% centres the main arch (its middle is at x = 702 of 1440). */
+  .focus-svg-lines {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    aspect-ratio: 1440 / 1104;
+    transform: translateX(-48.8%);
+  }
+
+  .focus-layer--text { padding: 0 1.25rem; }
+
+  .focus-title {
+    font-size: clamp(1.9rem, 9.4vw, 3.4rem);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+}
+
+/* ---------- No curved top edge on phones ----------
+   Matches the script's breakpoint (window.innerWidth < 768 means 767px and under).
+   Keep this block LAST so it overrides the rounded corners set above. */
+@media (max-width: 767px) {
+  .focus-section {
+    border-radius: 0;
+  }
+}
+
 </style>

@@ -79,6 +79,11 @@ async function go(step) {
 
 function prev() { go(-1); restartAutoplay() }
 function next() { go(1); restartAutoplay() }
+function goTo(i) {
+  if (i === index.value) return
+  go(i - index.value) // wrap() inside go() keeps this in range
+  restartAutoplay()
+}
 
 function stopAutoplay() {
   clearInterval(timer)
@@ -89,6 +94,30 @@ function restartAutoplay() {
   stopAutoplay()
   if (reduceMotion) return
   timer = setInterval(() => go(1), DELAY)
+}
+
+/* ───────── swipe (phones) ─────────
+   Swipe left = next photo, swipe right = previous. A mostly-vertical drag is ignored
+   so the page still scrolls normally. */
+let touchX = 0
+let touchY = 0
+
+function onTouchStart(e) {
+  const t = e.changedTouches[0]
+  touchX = t.clientX
+  touchY = t.clientY
+  stopAutoplay() // don't change the photo under someone's finger
+}
+
+function onTouchEnd(e) {
+  const t = e.changedTouches[0]
+  const dx = t.clientX - touchX
+  const dy = t.clientY - touchY
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    dx < 0 ? next() : prev()
+  } else {
+    restartAutoplay()
+  }
 }
 
 onMounted(() => {
@@ -104,7 +133,14 @@ onBeforeUnmount(stopAutoplay)
   <section class="showcase">
     <h2 class="showcase__title">{{ title }}</h2>
 
-    <div ref="galleryEl" class="gallery" aria-roledescription="carousel" aria-label="Photo gallery">
+    <div
+      ref="galleryEl"
+      class="gallery"
+      aria-roledescription="carousel"
+      aria-label="Photo gallery"
+      @touchstart.passive="onTouchStart"
+      @touchend.passive="onTouchEnd"
+    >
       <div
         v-for="slot in slots"
         :key="slot.name"
@@ -127,6 +163,20 @@ onBeforeUnmount(stopAutoplay)
           >
         </div>
       </div>
+    </div>
+
+    <!-- Mobile pagination (the arrows below are hidden on phones) -->
+    <div class="pagination" role="group" aria-label="Choose photo">
+      <button
+        v-for="(image, n) in images"
+        :key="n"
+        type="button"
+        class="pagination__dot"
+        :class="{ 'is-active': n === index }"
+        :aria-label="`Photo ${n + 1} of ${total}`"
+        :aria-current="n === index ? 'true' : null"
+        @click="goTo(n)"
+      ><span /></button>
     </div>
 
     <div class="controls">
@@ -177,18 +227,6 @@ onBeforeUnmount(stopAutoplay)
   color: var(--ink);
 }
 
-@media (max-width: 700px) {
-  .showcase {
-    --cw: 76;
-    --sw: 10.5;
-    --gap: 1.5;
-    --side-ratio: 0.7;
-    --stage-ratio: 1.97;
-    --side-top: 6;
-    --r: 2.5;
-  }
-}
-
 /* PRIMARY: Cormorant Garamond */
 .showcase__title {
   max-width: 14em;
@@ -196,7 +234,7 @@ onBeforeUnmount(stopAutoplay)
   padding: 0 20px;
   text-align: center;
   font-family: var(--font-heading, Georgia, serif);
-  font-weight: 600;                        /* BOLD (was 400) */
+  font-weight: 600;
   font-size: clamp(2.5rem, 6vw, 5rem);
   line-height: 1.1;
   letter-spacing: -0.01em;
@@ -310,23 +348,85 @@ onBeforeUnmount(stopAutoplay)
   min-width: 108px;
   padding: 0 24px;
   font-family: var(--font-body);
-  font-weight: 600;                       
+  font-weight: 600;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
 
+/* pagination is phone-only */
+.pagination { display: none; }
+
+/* ───────── MOBILE: one slide only ─────────
+   The side photos are hidden and the centre photo fills the width.
+   The slider logic is unchanged; the hidden slots simply aren't shown. */
 @media (max-width: 700px) {
-  .controls__btn,
-  .controls__count { height: 48px; }
-  .controls__btn { width: 48px; }
-  .controls__count { min-width: 88px; font-size: 15px; }
+  .showcase {
+    --r: 4;
+    padding: 110px 0 37px;
+  }
+
+  .gallery {
+    aspect-ratio: auto;          /* height now comes from the photo itself */
+    touch-action: pan-y;         /* vertical scroll stays native; horizontal swipes go to the carousel */
+  }
+
+  .slot--left,
+  .slot--right { display: none; }
+
+  .slot--center {
+    position: relative;
+    left: auto;
+    width: calc(100% - 40px);    /* 20px breathing room each side */
+    height: auto;
+    margin: 0 auto;
+    aspect-ratio: 4 / 5;         /* portrait-leaning frame suits phones; use 1 / 1 or 4 / 3 if you prefer */
+    border-radius: 20px;
+  }
+
+  /* arrows + counter give way to pagination dots */
+  .controls { display: none; }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  /* the button is the 44px tap target; the span inside is the visible dot */
+  .pagination__dot {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pagination__dot span {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 25%, transparent);
+    transition: width 0.3s var(--ease), background 0.3s;
+  }
+
+  .pagination__dot.is-active span {
+    width: 24px;                 /* active page stretches into a pill */
+    background: #12382a;
+  }
+
+  .pagination__dot:focus-visible { outline: 3px solid #2a5bd7; outline-offset: -4px; border-radius: 999px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .layer,
-  .layer img { transition: none; }
+  .layer img,
+  .pagination__dot span { transition: none; }
 }
-</style>
-/* Top corners mirror the bottom corners of the activities section.
-   Same cream, same curve size, same negative overlap. */
+</style>  
