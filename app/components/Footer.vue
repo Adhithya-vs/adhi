@@ -514,4 +514,14 @@ onBeforeUnmount(() => {
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));  /* clears the iPhone home bar */
   }
 }
+
+@media (max-width: 640px) {
+  .focus-section { background-color: #0f3a1c; }  /* match the palms */
+
+  .focus-img--bg,
+  .focus-img--woman {
+    object-fit: contain;
+    object-position: center;
+  }
+}
 </style>

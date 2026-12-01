@@ -1,8 +1,8 @@
 <template>
   <div class="booking-page">
     <div class="booking-container">
-      <!-- Search / filter bar -->
-      <div class="search-filter-card">
+      <!-- Search / filter bar (rooms only) -->
+      <div v-if="bookingType === 'room'" class="search-filter-card">
         <div class="filter-grid">
           <!-- Check in -->
           <div
@@ -272,6 +272,7 @@
         </transition>
       </div>
 
+      <!-- Book Room / Book Event switch -->
       <div id="booking-content" class="booking-type-actions">
         <button
           type="button"
@@ -293,72 +294,199 @@
         </button>
       </div>
 
+      <!-- ================= ROOMS ================= -->
       <template v-if="bookingType === 'room'">
-      <!-- View filter tabs -->
-      <div class="view-filter-bar">
-        <div class="filter-tabs">
-          <button class="filter-tab-btn" :class="{ active: viewFilter === 'all' }" @click="viewFilter = 'all'">
-            All rooms (4)
-          </button>
-          <button class="filter-tab-btn" :class="{ active: viewFilter === 'lake' }" @click="viewFilter = 'lake'">
-            Lake view (2)
-          </button>
-          <button class="filter-tab-btn" :class="{ active: viewFilter === 'garden' }" @click="viewFilter = 'garden'">
-            Garden view (2)
-          </button>
-        </div>
-      </div>
-
-      <!-- Room listings -->
-      <section class="rooms-listings-section">
-        <div v-for="room in filteredRooms" :key="room.id" class="room-booking-card">
-          <div class="card-left-content">
-            <div class="room-image-slider">
-              <img :src="room.image" :alt="room.name" class="room-photo" />
-            </div>
-
-            <div class="room-details-body">
-              <h2 class="room-title clickable" @click="openRoomModal(room)" title="View room details">{{ room.name }}</h2>
-              <p class="room-description">{{ room.description }}</p>
-            </div>
-          </div>
-
-          <div class="card-right-summary">
-            <div class="price-header-box">
-              <span class="total-price-val">{{ formatINR(computeSingleRoomTotal(room)) }}</span>
-              <span class="total-price-sub">total for {{ totalNights }} night{{ totalNights > 1 ? 's' : '' }} (incl. taxes)</span>
-            </div>
-
-            <div class="stay-meta-box">
-              <div class="stay-meta-line">
-                <span class="meta-svg">
-                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
-                </span>
-                <span class="meta-text">{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }}</span>
-                <span class="meta-badge">{{ totalNights }} night{{ totalNights > 1 ? 's' : '' }}</span>
-              </div>
-              <div class="stay-meta-line">
-                <span class="meta-svg">
-                  <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                </span>
-                <span class="meta-text">1 room, 2 guests</span>
-              </div>
-            </div>
-
-            <button class="reserve-cta-btn" @click="initiateBooking(room)">
-              Reserve room {{ room.id }}
+        <!-- View filter tabs -->
+        <div class="view-filter-bar">
+          <div class="filter-tabs">
+            <button class="filter-tab-btn" :class="{ active: viewFilter === 'all' }" @click="viewFilter = 'all'">
+              All rooms (4)
+            </button>
+            <button class="filter-tab-btn" :class="{ active: viewFilter === 'lake' }" @click="viewFilter = 'lake'">
+              Lake view (2)
+            </button>
+            <button class="filter-tab-btn" :class="{ active: viewFilter === 'garden' }" @click="viewFilter = 'garden'">
+              Garden view (2)
             </button>
           </div>
         </div>
-      </section>
+
+        <!-- Room listings -->
+        <section class="rooms-listings-section">
+          <div v-for="room in filteredRooms" :key="room.id" class="room-booking-card">
+            <div class="card-left-content">
+              <div class="room-image-slider">
+                <img :src="room.image" :alt="room.name" class="room-photo" />
+              </div>
+
+              <div class="room-details-body">
+                <h2 class="room-title clickable" @click="openRoomModal(room)" title="View room details">{{ room.name }}</h2>
+                <p class="room-description">{{ room.description }}</p>
+              </div>
+            </div>
+
+            <div class="card-right-summary">
+              <div class="price-header-box">
+                <span class="total-price-val">{{ formatINR(computeSingleRoomTotal(room)) }}</span>
+                <span class="total-price-sub">total for {{ totalNights }} night{{ totalNights > 1 ? 's' : '' }} (incl. taxes)</span>
+              </div>
+
+              <div class="stay-meta-box">
+                <div class="stay-meta-line">
+                  <span class="meta-svg">
+                    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </span>
+                  <span class="meta-text">{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }}</span>
+                  <span class="meta-badge">{{ totalNights }} night{{ totalNights > 1 ? 's' : '' }}</span>
+                </div>
+                <div class="stay-meta-line">
+                  <span class="meta-svg">
+                    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                  </span>
+                  <span class="meta-text">1 room, 2 guests</span>
+                </div>
+              </div>
+
+              <button class="reserve-cta-btn" @click="initiateBooking(room)">
+                Reserve room {{ room.id }}
+              </button>
+            </div>
+          </div>
+        </section>
+      </template>
+
+      <!-- ================= EVENT ENQUIRY ================= -->
+      <template v-if="bookingType === 'event'">
+        <section class="event-enquiry" aria-labelledby="event-enquiry-title">
+          <!-- Enquiry form -->
+          <form v-if="!submitted" class="event-card" novalidate @submit.prevent="submitEnquiry">
+            <header class="event-head">
+              <span class="event-eyebrow">Aambal Resort &amp; Events</span>
+              <h2 id="event-enquiry-title" class="event-title">Plan Your Event With Us</h2>
+              <p class="event-sub">Tell us about your event. Our team will get in touch with you.</p>
+            </header>
+
+            <div class="event-grid">
+              <!-- Full name -->
+              <div class="field field--full" :class="{ 'has-error': errors.fullName }">
+                <label for="ev-name">Full Name</label>
+                <input
+                  id="ev-name"
+                  v-model.trim="form.fullName"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Your full name"
+                  :aria-invalid="!!errors.fullName"
+                  @blur="validateField('fullName')"
+                />
+                <span v-if="errors.fullName" class="field-error">{{ errors.fullName }}</span>
+              </div>
+
+              <!-- Email -->
+              <div class="field" :class="{ 'has-error': errors.email }">
+                <label for="ev-email">Email Address</label>
+                <input
+                  id="ev-email"
+                  v-model.trim="form.email"
+                  type="email"
+                  autocomplete="email"
+                  inputmode="email"
+                  placeholder="you@example.com"
+                  :aria-invalid="!!errors.email"
+                  @blur="validateField('email')"
+                />
+                <span v-if="errors.email" class="field-error">{{ errors.email }}</span>
+              </div>
+
+              <!-- Phone -->
+              <div class="field" :class="{ 'has-error': errors.phone }">
+                <label for="ev-phone">Phone Number</label>
+                <input
+                  id="ev-phone"
+                  v-model.trim="form.phone"
+                  type="tel"
+                  autocomplete="tel"
+                  inputmode="tel"
+                  placeholder="+91 98765 43210"
+                  :aria-invalid="!!errors.phone"
+                  @blur="validateField('phone')"
+                />
+                <span v-if="errors.phone" class="field-error">{{ errors.phone }}</span>
+              </div>
+
+              <!-- Event type -->
+              <div class="field">
+                <label for="ev-type">Event Type</label>
+                <div class="select-wrap">
+                  <select id="ev-type" v-model="form.eventType">
+                    <option v-for="t in eventTypes" :key="t" :value="t">{{ t }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Preferred date -->
+              <div class="field" :class="{ 'has-error': errors.eventDate }">
+                <label for="ev-date">Preferred Date</label>
+                <input
+                  id="ev-date"
+                  v-model="form.eventDate"
+                  type="date"
+                  :min="today"
+                  :aria-invalid="!!errors.eventDate"
+                  @blur="validateField('eventDate')"
+                />
+                <span v-if="errors.eventDate" class="field-error">{{ errors.eventDate }}</span>
+                <span v-else-if="form.eventDate" class="field-hint">{{ prettyDate }}</span>
+              </div>
+
+              <!-- Expected guests -->
+              <div class="field field--full">
+                <label for="ev-guests">Expected Guests</label>
+                <div class="select-wrap">
+                  <select id="ev-guests" v-model="form.guests">
+                    <option v-for="g in guestRanges" :key="g" :value="g">{{ g }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Honeypot: real people never see or fill this, bots do -->
+              <div class="hp" aria-hidden="true">
+                <label for="ev-website">Website</label>
+                <input id="ev-website" v-model="form.website" type="text" tabindex="-1" autocomplete="off" />
+              </div>
+            </div>
+
+            <p v-if="sendError" class="send-error" role="alert">{{ sendError }}</p>
+
+            <button type="submit" class="submit-btn" :disabled="sending">
+              {{ sending ? 'Sending…' : 'Submit Enquiry' }}
+            </button>
+
+            <p class="event-footnote">Our team will contact you to discuss your requirements.</p>
+          </form>
+
+          <!-- Thank-you screen -->
+          <div v-else class="event-card event-success" role="status">
+            <div class="success-badge" aria-hidden="true">&check;</div>
+            <span class="event-eyebrow">Enquiry received</span>
+            <h2 class="event-title">Thank you, {{ firstName }}</h2>
+            <p class="event-sub">
+              We have your enquiry for a <strong>{{ form.eventType.toLowerCase() }}</strong>
+              on <strong>{{ prettyDate }}</strong> for <strong>{{ form.guests }}</strong> guests.
+              Our team will contact you on <strong>{{ form.phone }}</strong> or at
+              <strong>{{ form.email }}</strong> shortly.
+            </p>
+            <button type="button" class="submit-btn submit-btn--ghost" @click="reset">Send another enquiry</button>
+          </div>
+        </section>
       </template>
 
       <!-- Multi-room summary bar -->
@@ -560,7 +688,7 @@
                     placeholder="Dietary needs, room preferences or a special occasion"
                   ></textarea>
                 </div>
-              </div>9
+              </div>
 
               <!-- Price summary -->
               <div class="checkout-right-summary">
@@ -692,16 +820,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 
 definePageMeta({
   alias: '/book'
 })
 
 useHead({
-
-
-  
   title: 'Book Your Stay | Aambal Resort, Kerala',
   meta: [
     { name: 'description', content: 'Book twin rooms with lake or garden views at Aambal Resort, Kerala.' }
@@ -1086,6 +1211,109 @@ function confirmBooking() {
 
 function printConfirmation() {
   window.print()
+}
+
+// =================== EVENT ENQUIRY ===================
+const eventTypes = [
+  'Wedding',
+  'Reception',
+  'Engagement',
+  'Birthday Party',
+  'Corporate Event',
+  'Retreat / Conference',
+  'Photoshoot',
+  'Other',
+]
+
+const guestRanges = ['Up to 50', '50–100', '100–200', '200–300', '300+']
+
+const blankForm = () => ({
+  fullName: '',
+  email: '',
+  phone: '',
+  eventType: 'Wedding',
+  eventDate: '',
+  guests: '50–100',
+  website: '', // honeypot
+})
+
+const form = reactive(blankForm())
+const errors = reactive({ fullName: '', email: '', phone: '', eventDate: '' })
+const sending = ref(false)
+const sendError = ref('')
+const submitted = ref(false)
+
+// today in local time, formatted for <input type="date" min="...">
+const today = (() => {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+})()
+
+const prettyDate = computed(() => {
+  if (!form.eventDate) return ''
+  const [y, m, d] = form.eventDate.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  })
+})
+
+const firstName = computed(() => form.fullName.split(' ')[0] || 'there')
+
+const validators = {
+  fullName: (v) => (v.length < 2 ? 'Please enter your full name.' : ''),
+  email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Please enter a valid email address.'),
+  phone: (v) => (v.replace(/\D/g, '').length >= 10 ? '' : 'Please enter a valid phone number.'),
+  eventDate: (v) => (!v ? 'Please choose a preferred date.' : v < today ? 'Please choose a future date.' : ''),
+}
+
+function validateField(key) {
+  errors[key] = validators[key](form[key])
+  return !errors[key]
+}
+
+function validateAll() {
+  return Object.keys(validators).map(validateField).every(Boolean)
+}
+
+/* Where the enquiry goes: replace the body of this function with your real
+   delivery method (your own Nuxt server route, Formspree, Web3Forms, EmailJS...).
+   It should throw if sending fails so the error message is shown. */
+async function sendEnquiry(payload) {
+  console.log('Event enquiry:', payload)
+  await new Promise((resolve) => setTimeout(resolve, 600)) // remove once a real endpoint is connected
+}
+
+async function submitEnquiry() {
+  sendError.value = ''
+  if (form.website) { submitted.value = true; return } // bot: pretend success, send nothing
+  if (!validateAll()) {
+    document.querySelector('.event-card .has-error input')?.focus()
+    return
+  }
+
+  sending.value = true
+  try {
+    await sendEnquiry({
+      fullName: form.fullName,
+      email: form.email,
+      phone: form.phone,
+      eventType: form.eventType,
+      eventDate: form.eventDate,
+      guests: form.guests,
+    })
+    submitted.value = true
+  } catch (e) {
+    sendError.value = 'Sorry, we could not send your enquiry. Please try again or call us.'
+  } finally {
+    sending.value = false
+  }
+}
+
+function reset() {
+  Object.assign(form, blankForm())
+  Object.keys(errors).forEach((k) => (errors[k] = ''))
+  submitted.value = false
 }
 
 onMounted(() => {
@@ -1895,6 +2123,208 @@ textarea:focus-visible {
   background: #122f1f;
 }
 
+/* ================= EVENT ENQUIRY ================= */
+.event-enquiry {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 40px;
+}
+
+.event-card {
+  width: 100%;
+  max-width: 760px;
+  background: #ffffff;
+  border: 1px solid #e5dccb;
+  border-radius: 12px;
+  padding: 40px 44px 32px;
+  box-sizing: border-box;
+}
+
+.event-head {
+  text-align: center;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f0e6d6;
+}
+
+.event-eyebrow {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3b5e43;
+}
+
+.event-title {
+  font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 600;
+  line-height: 1.15;
+  color: #171412;
+  margin: 8px 0 8px;
+}
+
+.event-sub {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #635749;
+  margin: 0;
+}
+
+.event-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.field--full { grid-column: 1 / -1; }
+
+.field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b4136;
+  margin-bottom: 6px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 15px;
+  color: #1f1a16;
+  background: #faf8f5;
+  border: 1px solid #cebfab;
+  border-radius: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.field input::placeholder { color: #a89c89; }
+
+.field input:focus,
+.field select:focus {
+  background: #ffffff;
+  border-color: #183c28;
+  outline: 2px solid rgba(24, 60, 40, 0.2);
+  outline-offset: 1px;
+}
+
+.select-wrap { position: relative; }
+.select-wrap::after {
+  content: '\25BE';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: #8c8072;
+  pointer-events: none;
+}
+.select-wrap select { padding-right: 36px; cursor: pointer; }
+
+.field.has-error input { border-color: #b3402a; background: #fffaf8; }
+.field-error { font-size: 12px; color: #b3402a; margin-top: 5px; }
+.field-hint  { font-size: 12px; color: #7b7062; margin-top: 5px; }
+
+/* honeypot: hidden from people and screen readers */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.send-error {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #8f2f1d;
+  background: #fbeeea;
+  border: 1px solid #efcfc6;
+  border-radius: 8px;
+}
+
+.submit-btn {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 24px;
+  padding: 0 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #183c28;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.submit-btn:hover:not(:disabled) { background: #122f1f; }
+.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.submit-btn--ghost {
+  max-width: 320px;
+  margin-inline: auto;
+  color: #183c28;
+  background: #f2e9dc;
+}
+.submit-btn--ghost:hover:not(:disabled) { background: #eadcc6; }
+
+.event-footnote {
+  margin: 14px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: #857868;
+}
+
+.event-success {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 48px;
+}
+.event-success .event-sub { max-width: 520px; margin-bottom: 8px; }
+.event-success .event-title { margin-bottom: 14px; }
+
+.success-badge {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  color: #ffffff;
+  background: #183c28;
+  border-radius: 50%;
+}
+
+@media (max-width: 640px) {
+  .event-card { padding: 28px 20px 24px; }
+  .event-grid { grid-template-columns: 1fr; gap: 16px; }
+
+  /* 16px stops iOS Safari zooming the page when a field is focused */
+  .field input,
+  .field select { font-size: 16px; }
+
+  .submit-btn { min-height: 54px; letter-spacing: 0.12em; }
+}
+
 /* ================= SUMMARY BAR ================= */
 .floating-booking-summary-bar {
   position: fixed;
@@ -2685,6 +3115,7 @@ textarea:focus-visible {
 }
 
 @media (max-width: 768px) {
+  .booking-page { padding: 24px 16px 80px; }
   .card-left-content {
     grid-template-columns: 1fr;
   }

@@ -79,15 +79,15 @@ function revealWords() {
    Keep these in sync with the CSS breakpoints below (rings + initial clip-path).
 ------------------------------------------------------------------- */
 const SHAPES = {
-  desktop: { archX: 34, archTop: 45, domeX: 25, domeV: 5 },  // >= 1024px
-  tablet:  { archX: 24, archTop: 42, domeX: 16, domeV: 8 },  // 640 - 1023px
+  desktop: { archX: 34, archTop: 45, domeX: 25, domeV: 5 },  // >= 1200px
+  tablet:  { archX: 24, archTop: 42, domeX: 16, domeV: 8 },  // 640 - 1199px
   phone:   { archX: 12, archTop: 40, domeX: 8,  domeV: 12 }, // < 640px
 }
 const w = window?.innerWidth ?? 1280
-const S = w >= 1024 ? SHAPES.desktop : w >= 640 ? SHAPES.tablet : SHAPES.phone
-const IS_PHONE = w < 640 // phones skip the pinned scroll animation entirely
-// how long the pinned hero scrolls (shorter = less scrolling). Desktop is your original 180%.
-const SCROLL_END = w >= 1024 ? '+=180%' : w >= 640 ? '+=130%' : '+=100%'
+const S = w >= 1200 ? SHAPES.desktop : w >= 640 ? SHAPES.tablet : SHAPES.phone
+const IS_PINNED = w >= 1200
+// Desktop keeps the original pinned scroll duration; smaller screens flow normally.
+const SCROLL_END = '+=180%'
 const archR = 50 - S.archX // half the arch width => round top, same as the original 16vw
 
 const ARCH_HIDDEN = `inset(100% ${S.archX}vw 0% ${S.archX}vw round ${archR}vw ${archR}vw 0vw 0vw)`
@@ -145,8 +145,8 @@ onMounted(() => {
         .to('.hero__ring', { opacity: 0, duration: 0.5 }, '<')
         .from('.hero__content > *', { y: 40, opacity: 0, duration: 0.9, ease: 'power2.out', stagger: 0.15 }, '-=0.5')
 
-      if (IS_PHONE) {
-        // PHONE: same arch intro as above, then plain scrolling (no pin, no long scroll).
+      if (!IS_PINNED) {
+        // Smaller screens use normal document flow instead of a long pinned scroll.
         // The cream section "pops up": after a small scroll it rises from below the photo with a
         // soft scale/fade, and its words then fade in one by one.
         gsap.set(domeEl.value, { opacity: 0, y: 90, scale: 0.94, transformOrigin: '50% 100%' })
@@ -166,7 +166,7 @@ onMounted(() => {
       ScrollTrigger.create({
         trigger: heroEl.value,
         start: 'top top',
-        end: SCROLL_END, // shorter on tablet so the home page doesn't scroll as long
+        end: SCROLL_END,
         pin: true,
         pinSpacing: true,
         scrub: true,
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
   .hero__ring--inner { left: calc(24vw - 1.2rem); right: calc(24vw - 1.2rem); height: calc(58vh + 1.2rem); }
   .hero__ring--outer { left: calc(24vw - 2.6rem); right: calc(24vw - 2.6rem); height: calc(58vh + 2.6rem); }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .hero__arch { clip-path: inset(100vh 34vw 0vh 34vw round 16vw 16vw 0vw 0vw); }
   .hero__ring--inner { left: calc(34vw - 1.2rem); right: calc(34vw - 1.2rem); height: calc(55vh + 1.2rem); }
   .hero__ring--outer { left: calc(34vw - 2.6rem); right: calc(34vw - 2.6rem); height: calc(55vh + 2.6rem); }
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
   object-fit: cover;
   object-position: center;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   /* desktop: your original behaviour (natural height, can pan on scroll) */
   .hero__img { height: auto; min-height: 100%; }
 }
@@ -294,10 +294,36 @@ onBeforeUnmount(() => {
 
   color: var(--color-gold);
 }
+@media (min-width: 640px) and (max-width: 1199px) {
+  .hero__stage { background: var(--color-cream); }
+
+  .hero,
+  .hero__stage { height: auto; }
+
+  .hero__top {
+    position: relative;
+    inset: auto;
+    height: 100vh;
+    height: 100svh;
+    background: var(--color-green);
+  }
+
+  .hero__dome {
+    position: relative;
+    inset: auto;
+    clip-path: none;
+    will-change: auto;
+    overflow: visible;
+    margin-top: -2rem;
+    border-radius: 2rem 2rem 0 0;
+  }
+
+  .hero__dome-inner { padding: 3rem clamp(1.5rem, 6vw, 4rem); }
+}
 @media (min-width: 640px) {
   .about__statement { font-size: clamp(1.8rem, 4.2vw, 3rem); line-height: 1.27; letter-spacing: -0.02em; } /* tablet */
 }
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .about__statement { font-size: clamp(2.5rem, 4vw, 5.3rem); } /* desktop (original) */
 }
 

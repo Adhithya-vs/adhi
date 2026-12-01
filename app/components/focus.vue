@@ -4,14 +4,17 @@
     <div ref="clipWrapperRef" class="focus-clip-wrapper">
       <!-- Layer 0: Tropical palms background -->
       <div ref="bgRef" class="focus-layer focus-layer--bg">
-        <img
-          src="/focus-tropical-bg2.png"
-          alt="Tropical palms background"
-          class="focus-img focus-img--bg"
-          loading="lazy"
-          decoding="async"
-          draggable="false"
-        />
+        <picture>
+          <source media="(max-width: 640px)" srcset="/images/image.png" />
+          <img
+            src="/focus-tropical-bg2.png"
+            alt="Tropical palms background"
+            class="focus-img focus-img--bg"
+            loading="lazy"
+            decoding="async"
+            draggable="false"
+          />
+        </picture>
       </div>
 
       <!-- Layer 1: Architectural Geometric Vector Arches -->
@@ -59,7 +62,7 @@
         </div>
       </div>
 
-      <!-- Layer 3: Foreground woman cutout (occludes text, letting it rise from behind her) -->
+      <!-- Layer 3: Foreground woman cutout -->
       <div ref="womanRef" class="focus-layer focus-layer--woman" aria-hidden="true">
         <img
           src="/focus-tropical-cutout2.png"
@@ -91,6 +94,8 @@ const linesRef = ref(null)
 let ctx = null
 let mm = null
 
+const MOBILE_MAX = 640 // keep the same as the CSS breakpoint
+
 /* ───────────── pop-up reveal data (measured from the recording) ─────────────
    [panelTop / viewportHeight, content offset / viewportHeight] */
 const KEYS = [
@@ -117,19 +122,19 @@ onMounted(() => {
       end: 'bottom top',
     }
 
-    /* ───────────── parallax (responsive + reduced-motion aware) ───────────── */
+    /* ───────────── parallax (desktop only) ───────────── */
     mm = gsap.matchMedia()
 
     mm.add(
       {
-        isMobile: '(max-width: 640px)',
+        isMobile: `(max-width: ${MOBILE_MAX}px)`,
         reduceMotion: '(prefers-reduced-motion: reduce)',
       },
       (context) => {
         const { isMobile, reduceMotion } = context.conditions
 
-        // People who asked for less motion get a static section.
-        if (reduceMotion) return
+        // Phones and reduced-motion users get a static section.
+        if (isMobile || reduceMotion) return
 
         // Background + woman drift together
         gsap.fromTo(
@@ -138,13 +143,12 @@ onMounted(() => {
           { yPercent: 5, ease: 'none', scrollTrigger: { ...trigger, scrub: 0.6 } }
         )
 
-        // Headline rises from behind her.
-        // The mobile section is shorter relative to the wrapper, so the travel is smaller there.
+        // Headline rises from behind her
         gsap.fromTo(
           textRef.value,
-          { yPercent: isMobile ? 14 : 24, opacity: 0.8 },
+          { yPercent: 24, opacity: 0.8 },
           {
-            yPercent: isMobile ? -14 : -26,
+            yPercent: -26,
             opacity: 1,
             ease: 'power1.out',
             scrollTrigger: { ...trigger, scrub: 0.8 },
@@ -160,19 +164,25 @@ onMounted(() => {
       }
     )
 
-    /* ───────────── pop-up reveal (slides over the pinned section above) ───────────── */
+    /* ───────────── pop-up reveal (desktop only) ───────────── */
     const secEl = sectionRef.value
     const wrapEl = clipWrapperRef.value
 
     const applyPopup = () => {
+      // phones: no slide, no curve
+      if (window.innerWidth <= MOBILE_MAX) {
+        gsap.set(wrapEl, { y: 0 })
+        secEl.style.borderRadius = '0'
+        return
+      }
+
       const vh = window.innerHeight
       const top = Math.max(secEl.getBoundingClientRect().top, 0)
 
       // content lags below the panel edge, then settles to 0
       gsap.set(wrapEl, { y: sampleOffset(top / vh) * vh })
 
-      // corner radius holds, then shrinks to 0 over the last ~9% of viewport travel.
-      // Phones get no curve at all (maxR = 0); desktop keeps the 45px curve.
+      // corner radius holds, then shrinks to 0 over the last ~9% of viewport travel
       const maxR = window.innerWidth < 768 ? 0 : 45
       const r = maxR * Math.min(top / (vh * 0.088), 1)
       secEl.style.borderRadius = `${r}px ${r}px 0 0`
@@ -328,29 +338,34 @@ onBeforeUnmount(() => {
 }
 
 /* =====================================================================
-   MOBILE (up to 640px). Everything above stays as it was for desktop.
-   Only sizing/positioning changes here.
+   MOBILE (up to 640px). Static: no parallax, no slide, just the mobile images.
    ===================================================================== */
 @media (max-width: 640px) {
   .focus-section {
-    /* TUNING KNOB: which part of the photos stays in frame (0% = left edge, 100% = right edge).
-       Both images use it, so palms and woman stay consistent. Adjust if she sits off-centre. */
-    --focus-pos-x: 50%;
-
-    /* the 16:9 ratio makes the section only ~220px tall on a phone, so drive height from the screen.
-       svh = stable height with the URL bar showing, so it never resizes while scrolling. */
     aspect-ratio: auto;
     height: 80vh;
-    height: 80svh;
+    height: 80svh;                     /* stable height with the URL bar showing */
     min-height: 28rem;
     max-height: 46rem;
 
-    /* Safari: keeps the rounded corners clipping the moving layers inside */
+    /* Safari: keeps the rounded corners clipping the layers inside */
     transform: translateZ(0);
   }
 
-  .focus-img--bg { object-position: var(--focus-pos-x) center; }
-  .focus-img--woman { object-position: var(--focus-pos-x) bottom; }
+  /* no slide-up lag on phones, so the wrapper simply fills the section */
+  .focus-clip-wrapper {
+    top: 0;
+    height: 100%;
+    will-change: auto;
+  }
+
+  /* the single mobile image replaces both layers, so hide the cutout */
+  .focus-layer--woman {
+    display: none;
+  }
+
+  /* the mobile image is already cropped for phones */
+  .focus-img--bg { object-position: center center; }
 
   /* arches: size by HEIGHT so they keep their proportions.
      48.8% centres the main arch (its middle is at x = 702 of 1440). */
@@ -376,12 +391,10 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- No curved top edge on phones ----------
-   Matches the script's breakpoint (window.innerWidth < 768 means 767px and under).
    Keep this block LAST so it overrides the rounded corners set above. */
 @media (max-width: 767px) {
   .focus-section {
     border-radius: 0;
   }
 }
-
 </style>
