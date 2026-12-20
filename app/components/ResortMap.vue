@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import aerialMap from "~/assets/images/resort-aerial.png";
-import cloud1 from "~/assets/clouds/cloud-1.avif";
-import cloud2 from "~/assets/clouds/cloud-2.avif";
-import cloud3 from "~/assets/clouds/cloud-3.avif";
-
 const props = defineProps({
   topColor: { type: String, default: "var(--color-cream)" },
   gap: { type: String, default: "clamp(120px, 22vh, 300px)" },
   debug: { type: Boolean, default: false },
+  resortmap: { type: Object, default: null },
 });
 
-const cloudImgs = [cloud1, cloud2, cloud3];
+const aerialMap = computed(() => props.resortmap?.resortmap?.url ?? "");
+const cloudImgs = computed(() => (props.resortmap?.cloud_img ?? []).map((c: any) => c.url));
 
 const CLOUDS = [
   { i: 2, w: 110, edge: 30, dur: 220, delay: -150, o: 1,    flip: true  },
@@ -35,14 +32,30 @@ type Feature = {
   num: string;
 };
 
-const FEATURES: Feature[] = [
-  { id: "pool", label: "Infinity Pool", category: "Relax & Unwind", description: "A horizon-edge pool merging seamlessly with the backwater beyond.", image: "https://images.unsplash.com/photo-1561501900-3701fa6a0864?w=400&h=240&fit=crop&auto=format", x: 57, y: 63, num: "01" },
-  { id: "events", label: "Event Spaces", category: "Celebrate", description: "Open-air pavilions for weddings, retreats, and private gatherings.", image: "https://images.unsplash.com/photo-1650965171703-087486b3a1b0?w=400&h=240&fit=crop&auto=format", x: 47, y: 56, num: "02" },
-  { id: "cottages", label: "Cottages", category: "Stay", description: "Heritage-style cottages nestled in coconut groves along the waterfront.", image: "https://images.unsplash.com/photo-1759389964108-1940ff61db0e?w=400&h=240&fit=crop&auto=format", x: 66, y: 52, num: "03" },
-  { id: "entrance", label: "Entrance", category: "Arrive", description: "A grand arrival through lush tropical greenery and traditional archways.", image: "https://images.unsplash.com/photo-1657850808594-36772a22f397?w=400&h=240&fit=crop&auto=format", x: 48, y: 80, num: "04" },
-  { id: "parking", label: "Parking", category: "Convenience", description: "Secure shaded parking for all resort guests and day visitors.", image: "https://images.unsplash.com/photo-1561501878-aabd62634533?w=400&h=240&fit=crop&auto=format", x: 40, y: 87, num: "05" },
-  { id: "backwater", label: "Backwater", category: "Explore", description: "Glide through Kerala's serene backwaters by kayak or traditional houseboat.", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=400&h=240&fit=crop&auto=format", x: 20, y: 38, num: "06" },
-];
+const PIN_COORDS: Record<string, { x: number; y: number }> = {
+  "01": { x: 57, y: 63 },
+  "02": { x: 47, y: 56 },
+  "03": { x: 66, y: 52 },
+  "04": { x: 48, y: 80 },
+  "05": { x: 40, y: 87 },
+  "06": { x: 20, y: 38 },
+};
+
+const FEATURES = computed<Feature[]>(() =>
+  (props.resortmap?.map_box ?? []).map((item: any) => {
+    const coords = PIN_COORDS[item.number] ?? { x: 50, y: 50 };
+    return {
+      id: item.number || item.title,
+      label: item.title,
+      category: item.pill_label,
+      description: item.description,
+      image: item.cardbg?.url ?? "",
+      x: coords.x,
+      y: coords.y,
+      num: item.number,
+    };
+  })
+);
 
 const activePin = ref<string | null>(null);
 const stageEl = ref<HTMLElement | null>(null);

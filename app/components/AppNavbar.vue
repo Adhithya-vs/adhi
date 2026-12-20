@@ -26,9 +26,9 @@
         <div v-if="menuOpen" class="menu-dropdown">
 
           <NuxtLink to="/#hero" @click="closeMenu">Home</NuxtLink>
-          <NuxtLink to="/#about" @click="closeMenu">About</NuxtLink>
-          <NuxtLink to="/#specials" @click="closeMenu">Specials</NuxtLink>
-          <NuxtLink to="/#events" @click="closeMenu">Events</NuxtLink>
+          <a href="/#about" @click="closeMenu">About</a>
+          <NuxtLink to="/#activities" @click="closeMenu">Activities</NuxtLink>
+          <NuxtLink to="/book?type=event#booking-content" @click="closeMenu">Events</NuxtLink>
           <NuxtLink to="/#gallery" @click="closeMenu">Gallery</NuxtLink>
 
         </div>

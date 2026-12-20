@@ -1,5 +1,5 @@
 <template>
-  <section ref="heroEl" class="hero">
+  <section id="hero" ref="heroEl" class="hero">
     <div class="hero__stage" :class="{ 'is-done': stageCream }">
       <!-- hero__top = the image + title layers. On phones it's a normal 100svh block with the dome below it -->
       <div class="hero__top">
@@ -7,21 +7,23 @@
       <div class="hero__ring hero__ring--inner"></div>
 
       <div ref="archEl" class="hero__arch">
-        <img ref="imgEl" class="hero__img" src="/images/hero1.png" alt="Aambal Resort" />
+        <img
+          ref="imgEl"
+          class="hero__img"
+          :src="hero?.hero_bg?.url"
+          :alt="hero?.hero_bg?.alt_text || hero?.hero_title || ''"
+        />
         <div class="hero__shade"></div>
       </div>
 
-      <div class="hero__content">
-        <h1>AAMBAL<br />RESORT</h1>
-        <p>where peace finds you</p>
-      </div>
+      <div class="hero__content" v-html="hero?.hero"></div>
       </div><!-- /hero__top -->
 
       <!-- dome overlay: rises over the still-pinned image, same timeline, guaranteed sync -->
       <div ref="domeEl" class="hero__dome">
         <div class="hero__dome-inner">
           <div class="about__center">
-            <p class="about__statement">
+            <p id="about" class="about__statement">
               <span v-for="(word, i) in statementWords" :key="i" class="about__word">{{ word }}&nbsp;</span>
             </p>
           </div>
@@ -35,7 +37,21 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-const statementWords = 'A serene riverside retreat embraced by lush greenery, Aambal Resort blends peaceful stays, elegant event spaces, and the beauty of nature to create a place where you can relax, reconnect, and celebrate lifes special moments.'.split(' ')
+const props = defineProps({
+  hero: { type: Object, default: null },
+  description: { type: Object, default: null },
+})
+
+const statementWords = computed(() => {
+  const raw = props.description?.value
+  if (!raw) return []
+  const text = raw
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return text ? text.split(' ') : []
+})
 const { $lenis } = useNuxtApp()
 const introDone = useState('introDone', () => false)
 
@@ -252,8 +268,8 @@ onBeforeUnmount(() => {
   text-align: center; color: #fff; pointer-events: none;
   padding: 0 1rem;
 }
-.hero__content h1 { font-family: var(--font-heading); font-weight: 500; font-size: clamp(3rem, 12vw, 10rem); line-height: 0.9; }
-.hero__content p {
+.hero__content :deep(h1) { font-family: var(--font-heading); font-weight: 500; font-size: clamp(3rem, 12vw, 10rem); line-height: 0.9; }
+.hero__content :deep(p) {
   margin-top: clamp(1.25rem, 3vh, 2.5rem);
   font-family: var(--font-script);
   font-size: clamp(1.6rem, 4vw, 2.7rem);
@@ -331,8 +347,8 @@ onBeforeUnmount(() => {
 @media (max-height: 480px) and (orientation: landscape) {
   .hero__dome-inner { padding-top: 3rem; padding-bottom: 1rem; }
   .about__statement { font-size: clamp(1.1rem, 2.6vw, 1.6rem); line-height: 1.25; }
-  .hero__content h1 { font-size: clamp(2.2rem, 9vh, 4rem); }
-  .hero__content p { margin-top: 0.75rem; }
+  .hero__content :deep(h1) { font-size: clamp(2.2rem, 9vh, 4rem); }
+  .hero__content :deep(p) { margin-top: 0.75rem; }
 }
 
 /* =====================================================================
@@ -369,11 +385,11 @@ onBeforeUnmount(() => {
     padding-top: 22vh;
     padding-top: 22svh;
   }
-  .hero__content h1 {
+  .hero__content :deep(h1) {
     font-size: clamp(2.8rem, 15vw, 4.5rem);
     line-height: 0.95;
   }
-  .hero__content p {
+  .hero__content :deep(p) {
     margin-top: 1.25rem;
     font-size: 1.7rem;
   }
@@ -401,8 +417,8 @@ onBeforeUnmount(() => {
 
 /* ============ SMALL PHONES (iPhone SE, older Androids, up to 380px) ============ */
 @media (max-width: 380px) {
-  .hero__content h1 { font-size: 2.6rem; }
-  .hero__content p { font-size: 1.5rem; }
+  .hero__content :deep(h1) { font-size: 2.6rem; }
+  .hero__content :deep(p) { font-size: 1.5rem; }
   .about__statement { font-size: 1.5rem; }
 }
 

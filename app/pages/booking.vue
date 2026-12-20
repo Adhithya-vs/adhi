@@ -637,57 +637,6 @@
                   </div>
                 </div>
 
-                <div class="form-group">
-                  <label>Estimated arrival time</label>
-                  <select v-model="guestForm.arrivalTime">
-                    <option value="Standard Check-in (2:00 PM - 4:00 PM)">2:00 PM &ndash; 4:00 PM (standard check-in)</option>
-                    <option value="Early Afternoon (12:00 PM - 2:00 PM)">12:00 PM &ndash; 2:00 PM</option>
-                    <option value="Late Evening (6:00 PM - 10:00 PM)">6:00 PM &ndash; 10:00 PM</option>
-                    <option value="Night Arrival (After 10:00 PM)">After 10:00 PM</option>
-                  </select>
-                </div>
-
-                <h4 class="form-sec-title mt-4">Add-ons (optional)</h4>
-                <div class="addons-list">
-                  <label class="addon-option-row">
-                    <input type="checkbox" v-model="guestForm.addons.breakfast" />
-                    <span class="custom-checkbox"></span>
-                    <div class="addon-text">
-                      <span class="addon-name">Daily breakfast</span>
-                      <span class="addon-sub">Fresh fruit, Kerala dishes and continental options</span>
-                    </div>
-                    <span class="addon-price">+{{ formatINR(1200 * totalNights * selectedRoomIds.length) }}</span>
-                  </label>
-
-                  <label class="addon-option-row">
-                    <input type="checkbox" v-model="guestForm.addons.boatCruise" />
-                    <span class="custom-checkbox"></span>
-                    <div class="addon-text">
-                      <span class="addon-name">Sunset backwater cruise</span>
-                      <span class="addon-sub">Private 90-minute wooden boat ride</span>
-                    </div>
-                    <span class="addon-price">+{{ formatINR(3500) }}</span>
-                  </label>
-
-                  <label class="addon-option-row">
-                    <input type="checkbox" v-model="guestForm.addons.spaSession" />
-                    <span class="custom-checkbox"></span>
-                    <div class="addon-text">
-                      <span class="addon-name">Abhyanga massage</span>
-                      <span class="addon-sub">Herbal oil massage at the lotus pavilion</span>
-                    </div>
-                    <span class="addon-price">+{{ formatINR(4000) }}</span>
-                  </label>
-                </div>
-
-                <div class="form-group mt-3">
-                  <label>Special requests</label>
-                  <textarea
-                    v-model="guestForm.specialRequests"
-                    rows="2"
-                    placeholder="Dietary needs, room preferences or a special occasion"
-                  ></textarea>
-                </div>
               </div>
 
               <!-- Price summary -->
@@ -725,11 +674,6 @@
                     <div v-if="selectedRoomIds.length > 1" class="math-row discount-row">
                       <span>Multi-room discount (5%)</span>
                       <span>&minus;{{ formatINR(computeGroupDiscount()) }}</span>
-                    </div>
-
-                    <div v-if="computeAddonsTotal() > 0" class="math-row">
-                      <span>Add-ons</span>
-                      <span>+{{ formatINR(computeAddonsTotal()) }}</span>
                     </div>
 
                     <div class="math-row">
@@ -1130,23 +1074,13 @@ function computeGroupDiscount() {
   return 0
 }
 
-function computeAddonsTotal() {
-  let total = 0
-  if (guestForm.value.addons.breakfast) {
-    total += 1200 * totalNights.value * (selectedRoomIds.value.length || 1)
-  }
-  if (guestForm.value.addons.boatCruise) total += 3500
-  if (guestForm.value.addons.spaSession) total += 4000
-  return total
-}
-
 function computeTaxes() {
-  const taxable = computeRoomsSubtotal() - computeGroupDiscount() + computeAddonsTotal()
+  const taxable = computeRoomsSubtotal() - computeGroupDiscount()
   return Math.round(taxable * 0.12)
 }
 
 function computeFinalGrandTotal() {
-  return computeRoomsSubtotal() - computeGroupDiscount() + computeAddonsTotal() + computeTaxes()
+  return computeRoomsSubtotal() - computeGroupDiscount() + computeTaxes()
 }
 
 function computeCombinedTotal() {
@@ -1174,14 +1108,7 @@ const guestForm = ref({
   lastName: '',
   email: '',
   phone: '',
-  arrivalTime: 'Standard Check-in (2:00 PM - 4:00 PM)',
-  specialRequests: '',
   paymentMethod: 'property',
-  addons: {
-    breakfast: false,
-    boatCruise: false,
-    spaSession: false
-  }
 })
 
 function initiateBooking(room) {

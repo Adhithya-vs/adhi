@@ -1,25 +1,31 @@
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 
-const title = "Experience the Serenity of Aambal"
+const props = defineProps({
+  gallery: { type: Object, default: null },
+})
 
-const images = [
-  { src: '/image1.webp', alt: 'Resort view' },
-  { src: '/image2.webp', alt: 'Hotel room' },
-  { src: '/image3.webp', alt: 'Swimming pool 1' },
-  { src: '/image4.webp', alt: 'Swimming pool 2' },
-]
+const title = computed(() =>
+  (props.gallery?.title ?? '').replace(/<[^>]*>/g, '').trim()
+)
+
+const images = computed(() =>
+  (props.gallery?.aambal_photos ?? []).map((p) => ({
+    src: p.url,
+    alt: p.alt_text || 'Aambal Resort',
+  }))
+)
 
 const DUR = 600
 const DELAY = 3000
 const STAGGER = 0
 const END = DUR * 1.2 + STAGGER * 2 + 80
 
-const total = images.length
+const total = computed(() => images.value.length || 1)
 const index = ref(0)
 const galleryEl = ref(null)
 
-const wrap = (n) => (n + total) % total
+const wrap = (n) => (n + total.value) % total.value
 const targetFor = (name, i) => (name === 'left' ? wrap(i - 1) : name === 'right' ? wrap(i + 1) : i)
 
 let uid = 0
@@ -52,7 +58,7 @@ function ensureLoaded(src) {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
 
 async function go(step) {
-  if (busy) return
+  if (busy || !images.value.length) return
   busy = true
   index.value = wrap(index.value + step)
 
@@ -65,7 +71,12 @@ async function go(step) {
   slots.forEach((s) => s.layers.push(makeLayer(targetFor(s.name, index.value), false)))
   await nextTick()
 
-  await Promise.all(slots.map((s) => ensureLoaded(images[s.layers[s.layers.length - 1].i].src)))
+  await Promise.all(
+    slots.map((s) => {
+      const img = images.value[s.layers[s.layers.length - 1].i]
+      return img ? ensureLoaded(img.src) : Promise.resolve()
+    })
+  )
 
   if (galleryEl.value) void galleryEl.value.offsetWidth
   await nextFrame()
@@ -120,9 +131,20 @@ function onTouchEnd(e) {
   }
 }
 
+watch(
+  () => images.value.length,
+  (len) => {
+    if (!len) return
+    index.value = 0
+    slots.forEach((s) => {
+      s.layers = [makeLayer(targetFor(s.name, 0), true)]
+    })
+  }
+)
+
 onMounted(() => {
   reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  images.forEach((image) => ensureLoaded(image.src))
+  images.value.forEach((image) => ensureLoaded(image.src))
   restartAutoplay()
 })
 
@@ -130,7 +152,7 @@ onBeforeUnmount(stopAutoplay)
 </script>
 
 <template>
-  <section class="showcase">
+  <section id="gallery" class="showcase">
     <h2 class="showcase__title">{{ title }}</h2>
 
     <div
@@ -157,6 +179,7 @@ onBeforeUnmount(stopAutoplay)
           :style="{ '--delay': slot.delay + 'ms' }"
         >
           <img
+            v-if="images[layer.i]"
             :src="images[layer.i].src"
             :alt="slot.name === 'center' ? images[layer.i].alt : ''"
             draggable="false"

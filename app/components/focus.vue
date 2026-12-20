@@ -5,10 +5,10 @@
       <!-- Layer 0: Tropical palms background -->
       <div ref="bgRef" class="focus-layer focus-layer--bg">
         <picture>
-          <source media="(max-width: 640px)" srcset="/images/image.png" />
+          <source media="(max-width: 640px)" :srcset="focus?.img_mobile?.url" />
           <img
-            src="/focus-tropical-bg2.png"
-            alt="Tropical palms background"
+            :src="focus?.img_bg?.url"
+            :alt="focus?.img_bg?.alt_text || 'Tropical palms background'"
             class="focus-img focus-img--bg"
             loading="lazy"
             decoding="async"
@@ -57,7 +57,7 @@
       <div ref="textRef" class="focus-layer focus-layer--text">
         <div class="focus-text-container">
           <h2 class="focus-title">
-            <span class="focus-title__lead">Discover a living<br />experience</span>
+            <span class="focus-title__lead" v-html="focus?.title"></span>
           </h2>
         </div>
       </div>
@@ -65,8 +65,8 @@
       <!-- Layer 3: Foreground woman cutout -->
       <div ref="womanRef" class="focus-layer focus-layer--woman" aria-hidden="true">
         <img
-          src="/focus-tropical-cutout2.png"
-          alt="Woman practicing yoga pose cutout"
+          :src="focus?.img_girl?.url"
+          :alt="focus?.img_girl?.alt_text || 'Woman practicing yoga pose cutout'"
           class="focus-img focus-img--woman"
           loading="lazy"
           decoding="async"
@@ -83,6 +83,10 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 gsap.registerPlugin(ScrollTrigger)
+
+defineProps({
+  focus: { type: Object, default: null },
+})
 
 const sectionRef = ref(null)
 const clipWrapperRef = ref(null)
@@ -210,7 +214,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .focus-section {
   position: relative;
-  z-index: 1;                          /* sits above the pinned map behind it */
+  z-index: 1;                         
   width: 100%;
   aspect-ratio: 1672 / 941;
   margin-top: 0;
@@ -224,7 +228,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-/* taller than the section by the max lag, so no cream band shows above the image */
+
 .focus-clip-wrapper {
   position: absolute;
   top: -21vh;
