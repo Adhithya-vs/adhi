@@ -1,12 +1,14 @@
 <template>
-  <HeroArch :hero="heroBlock" :description="descriptionBlock" />
-  <ResortMap :resortmap="resortmapBlock" />
-  <focus :focus="focusBlock" />
-  <ActivitiesSlider :activities="activitiesBlock" />
-  <WhyHere :why-here="whyHereBlock" />
-  <Gallery :gallery="galleryBlock" />
-  <placestovisit :places="placesBlock" />
-  <review :reviews="reviewBlock" />
+  <div>
+    <HeroArch :hero="heroBlock" :description="descriptionBlock" />
+    <ResortMap :resortmap="resortmapBlock" />
+    <focus :focus="focusBlock" />
+    <ActivitiesSlider :activities="activitiesBlock" />
+    <WhyHere :why-here="whyHereBlock" />
+    <Gallery :gallery="galleryBlock" />
+    <placestovisit :places="placesBlock" />
+    <review :reviews="reviewBlock" />
+  </div>
 </template>
 
 <script setup lang="ts">

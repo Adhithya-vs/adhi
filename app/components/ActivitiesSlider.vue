@@ -162,7 +162,9 @@ function animate(from, to, dir) {
 
 onMounted(() => {
   wraps.forEach((w, k) => gsap.set(w, { zIndex: k === 0 ? 2 : 0 }))
-  gsap.fromTo(imgs[0], { scale: 1.15 }, { scale: 1, duration: 1.6, ease: 'power3.out' })
+  if (imgs[0]) {
+    gsap.fromTo(imgs[0], { scale: 1.15 }, { scale: 1, duration: 1.6, ease: 'power3.out' })
+  }
   gsap.fromTo(
     [countEl.value, italicEl.value, boldEl.value, descEl.value],
     { y: 30, opacity: 0 },

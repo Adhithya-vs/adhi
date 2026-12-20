@@ -356,7 +356,7 @@
               </div>
 
               <button class="reserve-cta-btn" @click="initiateBooking(room)">
-                Reserve room {{ room.id }}
+                Enquire for room {{ room.id }}
               </button>
             </div>
           </div>
@@ -602,19 +602,19 @@
         <div class="modal-dialog checkout-dialog" @click.stop>
           <button class="modal-close-btn" @click="closeCheckoutModal" aria-label="Close">&times;</button>
 
-          <!-- Reservation form -->
+          <!-- Availability enquiry form -->
           <div v-if="!isBookingConfirmed" class="checkout-form-container">
             <div class="checkout-header-title">
-              <span class="checkout-eyebrow">Aambal Resort reservation</span>
-              <h3 class="checkout-main-title">Complete your booking</h3>
+              <span class="checkout-eyebrow">Aambal Resort &middot; Availability check</span>
+              <h3 class="checkout-main-title">Connect with us</h3>
               <p class="checkout-subtitle">
-                {{ selectedRoomIds.length }} room{{ selectedRoomIds.length > 1 ? 's' : '' }} &middot; {{ totalNights }} night{{ totalNights > 1 ? 's' : '' }} &middot; {{ formattedCheckIn }} to {{ formattedCheckOut }}
+                Share your details and we will check availability for {{ selectedRoomIds.length }} room{{ selectedRoomIds.length > 1 ? 's' : '' }} ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }} &middot; {{ formattedCheckIn }} to {{ formattedCheckOut }}) and call you back.
               </p>
             </div>
 
             <div class="checkout-two-col">
               <div class="checkout-left-form">
-                <h4 class="form-sec-title">Guest details</h4>
+                <h4 class="form-sec-title">Your contact details</h4>
                 <div class="form-row two-inputs">
                   <div class="form-group">
                     <label>First name *</label>
@@ -637,12 +637,16 @@
                   </div>
                 </div>
 
+                <div class="form-group">
+                  <label>Notes (optional)</label>
+                  <input type="text" v-model="guestForm.notes" placeholder="Any special requests or preferred callback time" />
+                </div>
               </div>
 
-              <!-- Price summary -->
+              <!-- Stay summary (no pricing or payment) -->
               <div class="checkout-right-summary">
                 <div class="summary-card-inner">
-                  <h4 class="summary-card-title">Reservation summary</h4>
+                  <h4 class="summary-card-title">Stay details</h4>
 
                   <div class="summary-stay-dates">
                     <div class="stay-date-box">
@@ -661,55 +665,24 @@
                   <div class="selected-rooms-pill-list">
                     <div v-for="id in selectedRoomIds" :key="id" class="sel-room-item">
                       <span class="sel-r-name">Room {{ id }} (twin &middot; {{ getRoomById(id).viewType === 'lake' ? 'lake view' : 'garden view' }})</span>
-                      <span class="sel-r-price">{{ formatINR(getRoomById(id).basePrice * totalNights) }}</span>
+                      <span class="sel-r-price">{{ totalNights }} night{{ totalNights > 1 ? 's' : '' }}</span>
                     </div>
-                  </div>
-
-                  <div class="pricing-math-breakdown">
-                    <div class="math-row">
-                      <span>Rooms ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }})</span>
-                      <span>{{ formatINR(computeRoomsSubtotal()) }}</span>
+                    <div class="sel-room-item">
+                      <span class="sel-r-name">Guests</span>
+                      <span class="sel-r-price">{{ totalGuests }} guest{{ totalGuests > 1 ? 's' : '' }}</span>
                     </div>
-
-                    <div v-if="selectedRoomIds.length > 1" class="math-row discount-row">
-                      <span>Multi-room discount (5%)</span>
-                      <span>&minus;{{ formatINR(computeGroupDiscount()) }}</span>
-                    </div>
-
-                    <div class="math-row">
-                      <span>GST (12%)</span>
-                      <span>{{ formatINR(computeTaxes()) }}</span>
-                    </div>
-
-                    <div class="math-divider"></div>
-
-                    <div class="math-row grand-total-row">
-                      <span class="gt-label">Total</span>
-                      <span class="gt-value">{{ formatINR(computeFinalGrandTotal()) }}</span>
-                    </div>
-                  </div>
-
-                  <div class="payment-method-options">
-                    <label class="pay-radio">
-                      <input type="radio" value="property" v-model="guestForm.paymentMethod" />
-                      <span>Pay at the resort (UPI, card or cash)</span>
-                    </label>
-                    <label class="pay-radio">
-                      <input type="radio" value="card" v-model="guestForm.paymentMethod" />
-                      <span>Guarantee with a card</span>
-                    </label>
                   </div>
 
                   <button
                     class="confirm-booking-btn"
-                    :disabled="!guestForm.firstName || !guestForm.email"
+                    :disabled="!guestForm.firstName || !guestForm.email || !guestForm.phone"
                     @click="confirmBooking"
                   >
-                    Confirm reservation
+                    Submit &amp; request callback
                   </button>
 
                   <p class="terms-footnote">
-                    By confirming, you agree to Aambal Resort's cancellation policy.
+                    No payment required now. Our team will verify availability and call you back.
                   </p>
                 </div>
               </div>
@@ -719,20 +692,20 @@
           <!-- Confirmation -->
           <div v-else class="confirmation-success-screen">
             <div class="conf-badge-icon">&check;</div>
-            <span class="conf-subtitle">Reservation confirmed</span>
-            <h2 class="conf-title">Thank you for booking with us</h2>
+            <span class="conf-subtitle">Request received</span>
+            <h2 class="conf-title">We will call you back shortly</h2>
             <p class="conf-intro">
-              Thank you, <strong>{{ guestForm.firstName }} {{ guestForm.lastName }}</strong>. Your stay at Aambal Resort is confirmed. A receipt has been emailed to <strong>{{ guestForm.email }}</strong>.
+              Thank you, <strong>{{ guestForm.firstName }} {{ guestForm.lastName }}</strong>. We have received your availability request and will contact you at <strong>{{ guestForm.phone }}</strong> or <strong>{{ guestForm.email }}</strong>.
             </p>
 
             <div class="conf-card-details">
               <div class="conf-row">
-                <span class="conf-label">Booking reference</span>
-                <strong class="conf-code">{{ bookingReferenceCode }}</strong>
-              </div>
-              <div class="conf-row">
                 <span class="conf-label">Stay</span>
                 <span>{{ formattedCheckIn }} &ndash; {{ formattedCheckOut }} ({{ totalNights }} night{{ totalNights > 1 ? 's' : '' }})</span>
+              </div>
+              <div class="conf-row">
+                <span class="conf-label">Guests</span>
+                <span>{{ totalGuests }} guest{{ totalGuests > 1 ? 's' : '' }}</span>
               </div>
               <div class="conf-row">
                 <span class="conf-label">Rooms</span>
@@ -742,18 +715,10 @@
                   </span>
                 </div>
               </div>
-              <div class="conf-row">
-                <span class="conf-label">Total</span>
-                <strong class="conf-price">{{ formatINR(computeFinalGrandTotal()) }}</strong>
-              </div>
-              <div class="conf-row">
-                <span class="conf-label">Payment</span>
-                <span>{{ guestForm.paymentMethod === 'property' ? 'Pay at check-in' : 'Card guaranteed' }}</span>
-              </div>
             </div>
 
             <div class="conf-actions-row">
-              <button class="conf-btn-primary" @click="printConfirmation">Print confirmation</button>
+              <button class="conf-btn-primary" @click="closeCheckoutModal">Done</button>
               <NuxtLink to="/" class="conf-btn-secondary">Back to home</NuxtLink>
             </div>
           </div>
@@ -1108,7 +1073,7 @@ const guestForm = ref({
   lastName: '',
   email: '',
   phone: '',
-  paymentMethod: 'property',
+  notes: '',
 })
 
 function initiateBooking(room) {
@@ -1131,8 +1096,6 @@ function closeCheckoutModal() {
 }
 
 function confirmBooking() {
-  const randomNum = Math.floor(10000 + Math.random() * 90000)
-  bookingReferenceCode.value = `AAMBAL-2026-${randomNum}`
   isBookingConfirmed.value = true
 }
 

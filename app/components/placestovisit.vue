@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { TITLE_PATH } from "~/utils/placesTitlePath";
-import cochinAirport from "~/assets/images/airport.png";
-import metroAluva from "~/assets/images/metro.jpg";
-import railwayAluva from "~/assets/images/aluvarail.jpg";
-import mattancherry from "~/assets/images/palace.avif";
-import keralaMuseum from "~/assets/images/museum.avif";
-import hillPalace from "~/assets/images/hillpalace.avif";
-import indoPortuguese from "~/assets/images/indomuseum.avif";
-import athirappilly from "~/assets/images/waterfall.avif";
+
+const props = defineProps<{
+  places?: { title?: string | null; nearby_places?: any[] } | null;
+}>();
 
 const { $lenis } = useNuxtApp();
 
@@ -18,18 +14,35 @@ type Stop = {
   alt: string;
   description: string;
   image: string;
+  popupDistance: string;
+  popupTitle: string;
+  popupBottomText: string;
+  btnLabel: string;
 };
 
-const stops: Stop[] = [
-  { num: "01", distance: "6.7 KM", title: "Cochin International Airport", alt: "Cochin International Airport Architectural Hangar", description: "The world's first fully solar-powered airport, marrying traditional Kerala architectural roofs with sweeping glass atrium terminals.", image: cochinAirport },
-  { num: "02", distance: "8.4 KM", title: "Railway Station Aluva", alt: "Aluva Railway Platform in Sunrise Light", description: "Historic rail stop overlooking the Periyar River banks, kissed by golden morning light and passenger trains heading across South India.", image: railwayAluva },
-  { num: "03", distance: "7.0 KM", title: "Metro Aluva", alt: "Modern Rapid Transit Train in Canopy Station", description: "Sleek rapid transit station connecting travelers smoothly to Cochin city center, Marine Drive, and Kochi water metro ferries.", image: metroAluva },
-  { num: "04", distance: "9.0 KM", title: "Kerala Museum", alt: "Traditional Kerala Museum with Bougainvillea Courtyard", description: "Surrounded by vibrant bougainvillea, this serene cultural enclave showcases centuries of Kerala fine arts, statues, and historical tableaux.", image: keralaMuseum },
-  { num: "05", distance: "13.0 KM", title: "Indo-Portuguese Museum", alt: "Colonial Azulejo Tile Architectural Facade", description: "A testament to Fort Kochi's rich colonial heritage, featuring ornamental blue azulejo tiles, carved teak altars, and vestments.", image: indoPortuguese },
-  { num: "06", distance: "30.0 KM", title: "Hill Palace Museum", alt: "Hill Palace Sprawling Estate under Ancient Shade Trees", description: "The largest archaeological palace complex in Kerala, nestled under centuries-old banyan canopies with royal carriage collections and golden thrones.", image: hillPalace },
-  { num: "07", distance: "37.0 KM", title: "Mattancherry Palace", alt: "Mattancherry Palace Historic Colonial Courtyard with Palms", description: "Also known as the Dutch Palace, celebrated for its legendary mythological murals executed in warm earth tempera hues and wood ceilings.", image: mattancherry },
-  { num: "08", distance: "44.0 KM", title: "Athirapally Waterfalls", alt: "Lush Tropical Waterfall Plunging into Rocky River", description: "Lush tropical cascades gushing over dark granite cliffs and tranquil emerald backwaters sheltered by coconut palms.", image: athirappilly },
-];
+const titleParagraphs = computed(() => {
+  const html = props.places?.title || "";
+  const matches = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)];
+  return matches.map((m) => m[1].replace(/<[^>]*>/g, "").trim());
+});
+
+const headingTitle = computed(() => titleParagraphs.value[0] || "");
+const headingQuote = computed(() => titleParagraphs.value[1] || "");
+
+const stops = computed<Stop[]>(() =>
+  (props.places?.nearby_places ?? []).map((item: any, i: number) => ({
+    num: String(i + 1).padStart(2, "0"),
+    distance: item.distance || "",
+    title: item.name_of_place || "",
+    alt: item.image?.alt_text || item.name_of_place || "",
+    description: item.popupdesc || "",
+    image: item.image?.url || "",
+    popupDistance: item.popupdistance || item.distance || "",
+    popupTitle: item.popuptitle || item.name_of_place || "",
+    popupBottomText: item.popupbottomtext || "",
+    btnLabel: item.btnlabel || "",
+  }))
+);
 
 /* ---------- title "pen" geometry (viewBox 780 x 120) ---------- */
 const TITLE = {
@@ -235,7 +248,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="rootRef" class="places-explore" id="places">
     <section class="hero">
-      <h1 class="visually-hidden">Places to Explore</h1>
+      <h1 class="visually-hidden">{{ headingTitle }}</h1>
 
       <div class="heading">
         <svg class="title-script" :viewBox="`0 0 ${TITLE.W} ${TITLE.H}`" aria-hidden="true" focusable="false">
@@ -257,7 +270,7 @@ onBeforeUnmount(() => {
           <circle class="writing-tip" :cx="tipCx" :cy="TITLE.tipY" r="3.2" :opacity="tipOpacity" />
         </svg>
 
-        <p class="hero__quote">"Riverside Bliss, Unforgettable Memories"</p>
+        <p class="hero__quote">{{ headingQuote }}</p>
       </div>
     </section>
 
@@ -326,12 +339,12 @@ onBeforeUnmount(() => {
               <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
             </svg>
           </button>
-          <span class="modal__distance">{{ activeStop?.distance }}</span>
-          <h3 id="modalTitle" class="modal__title">{{ activeStop?.title }}</h3>
+          <span class="modal__distance">{{ activeStop?.popupDistance }}</span>
+          <h3 id="modalTitle" class="modal__title">{{ activeStop?.popupTitle }}</h3>
           <p class="modal__desc">{{ activeStop?.description }}</p>
           <div class="modal__footer">
-            <span class="modal__footer-label">Riverside Exploration Guide</span>
-            <button class="modal__btn" type="button" @click="closeModal">Got It</button>
+            <span class="modal__footer-label">{{ activeStop?.popupBottomText }}</span>
+            <button class="modal__btn" type="button" @click="closeModal">{{ activeStop?.btnLabel }}</button>
           </div>
         </div>
       </div>

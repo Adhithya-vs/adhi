@@ -99,7 +99,7 @@ const SHAPES = {
   tablet:  { archX: 24, archTop: 42, domeX: 16, domeV: 8 },  // 640 - 1199px
   phone:   { archX: 12, archTop: 40, domeX: 8,  domeV: 12 }, // < 640px
 }
-const w = window?.innerWidth ?? 1280
+const w = typeof window !== 'undefined' ? window.innerWidth : 1280
 const S = w >= 1200 ? SHAPES.desktop : w >= 640 ? SHAPES.tablet : SHAPES.phone
 const IS_PINNED = w >= 1200
 // Desktop keeps the original pinned scroll duration; smaller screens flow normally.
@@ -130,10 +130,17 @@ function unlockScroll() {
   window.removeEventListener('keydown', stopKeys)
 }
 
-onMounted(() => {
-  window.scrollTo(0, 0)
+const route = useRoute()
 
-  lockScroll()
+onMounted(() => {
+  const hasHash = Boolean(route.hash && route.hash !== '#hero')
+  if (!hasHash) {
+    window.scrollTo(0, 0)
+    lockScroll()
+  } else {
+    introDone.value = true
+    stageCream.value = true
+  }
 
   const startAnimations = () => {
     measurePan()
