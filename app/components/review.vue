@@ -1,7 +1,7 @@
 <template>
   <section ref="root" class="gs">
     <header class="gs-head">
-      <h2 class="gs-title">Real Stories,<br /><em>Lasting Memories</em></h2>
+      <h2 class="gs-title" v-html="reviews?.title"></h2>
     </header>
 
     <!-- Cards: on desktop three are visible; on phones only the current one -->
@@ -79,52 +79,38 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 
-// ---- IMAGES: change these paths to your real files in /public ----
-// Resort photos shown on the cards (cycled across all guests)
-const resortImages = [
-  { src: "/image1.webp", alt: "Resort view" },
-  { src: "/image2.webp", alt: "Hotel room" },
-  { src: "/image3.webp", alt: "Swimming pool 1" },
-  { src: "/image4.webp", alt: "Swimming pool 2" },
-];
-// Guest face photos for the round profiles (one per guest, in order)
-const faceImages = [
-  "/guest1.png",
-  "/guest2.png",
-  "/guest3.png",
-  "/guest4.png",
-  "/guest5.png",
-];
+const props = defineProps({
+  reviews: { type: Object, default: null },
+});
 
-const reviews = [
-  { name: "Ananya R", city: "Bangalore", quote: "A peaceful escape surrounded by nature. The stay was absolutely beautiful." },
-  { name: "Meera S", city: "Kochi", quote: "Every detail was thoughtful. The warm hospitality made us feel at home." },
-  { name: "Priya N", city: "Trivandrum", quote: "The perfect blend of nature, comfort and warm hospitality. A truly unforgettable stay!" },
-  { name: "Arjun K", city: "Chennai", quote: "We woke to birdsong and had breakfast looking at the backwaters." },
-  { name: "Daniel T", city: "Mumbai", quote: "Quiet, clean and beautifully designed, with no rush anywhere." },
-];
-
-const guests = reviews.map((r, i) => ({
-  ...r,
-  avatar: faceImages[i % faceImages.length],
-  image: resortImages[i % resortImages.length].src,
-  imageAlt: resortImages[i % resortImages.length].alt,
-  initials: r.name.split(/[ &]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join(""),
-}));
+const guests = computed(() =>
+  (props.reviews?.cards ?? []).map((r) => ({
+    name: r.name || "",
+    city: r.place || "",
+    quote: r.ratingdesc || "",
+    rating: Number(r.rating) || 5,
+    avatar: r.image?.url || "",
+    initials: (r.name || "").split(/[ &]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join(""),
+  }))
+);
 
 const current = ref(2); // start with the middle guest
-const n = guests.length;
-const at = (i) => guests[((i % n) + n) % n];
+const n = computed(() => guests.value.length);
+const at = (i) => (n.value ? guests.value[((i % n.value) + n.value) % n.value] : null);
 
 // 5 cards, one per guest: they slide between slots (the two outer slots are invisible)
 const SLOTS = ["m2", "m1", "c", "p1", "p2"];
 const cards = computed(() =>
-  [-2, -1, 0, 1, 2].map((offset) => ({ offset, slot: SLOTS[offset + 2], guest: at(current.value + offset) }))
+  n.value
+    ? [-2, -1, 0, 1, 2].map((offset) => ({ offset, slot: SLOTS[offset + 2], guest: at(current.value + offset) }))
+    : []
 );
 
 // 5 avatars: offsets -2..2 around the current guest
 const profiles = computed(() =>
-  [-2, -1, 0, 1, 2].map((offset) => ({ offset, guest: at(current.value + offset) }))
+  n.value
+    ? [-2, -1, 0, 1, 2].map((offset) => ({ offset, guest: at(current.value + offset) }))
+    : []
 );
 
 // ---- Wave: a smooth ripple runs outward from the centre, and the profiles ride it ----
@@ -225,8 +211,8 @@ onBeforeUnmount(() => {
 });
 
 function go(step) {
-  if (!step) return;
-  current.value = (((current.value + step) % n) + n) % n;
+  if (!step || !n.value) return;
+  current.value = (((current.value + step) % n.value) + n.value) % n.value;
   animateWave(step);
   schedule(); 
 }
@@ -234,9 +220,9 @@ function go(step) {
 // Pagination dots: jump to review i by the SHORTEST way round (-2..+2),
 // so the cards slide a short distance instead of flying across the screen.
 function goTo(i) {
-  if (i === current.value) return;
-  const half = Math.floor(n / 2);
-  const step = ((i - current.value + n + half) % n) - half;
+  if (i === current.value || !n.value) return;
+  const half = Math.floor(n.value / 2);
+  const step = ((i - current.value + n.value + half) % n.value) - half;
   go(step);
 }
 

@@ -18,19 +18,20 @@
           <span></span>
           <span></span>
         </span>
-        <span>Menu</span>
+        <span>{{ header?.menu_button?.data?.button_label }}</span>
       </button>
 
       <!-- SMALL MENU DROPDOWN -->
       <Transition name="menu-dropdown">
         <div v-if="menuOpen" class="menu-dropdown">
-
-          <NuxtLink to="/#hero" @click="closeMenu">Home</NuxtLink>
-          <a href="/#about" @click="closeMenu">About</a>
-          <NuxtLink to="/#activities" @click="closeMenu">Activities</NuxtLink>
-          <NuxtLink to="/book?type=event#booking-content" @click="closeMenu">Events</NuxtLink>
-          <NuxtLink to="/#gallery" @click="closeMenu">Gallery</NuxtLink>
-
+          <NuxtLink
+            v-for="(m, i) in header?.menu ?? []"
+            :key="i"
+            :to="m.itemurl"
+            @click="onMenuClick(m.itemurl)"
+          >
+            {{ m.item }}
+          </NuxtLink>
         </div>
       </Transition>
 
@@ -39,14 +40,23 @@
 
     <!-- CENTER LOGO -->
     <NuxtLink to="/" class="nav__logo">
-      <img src="/images/logo_aambal.png" alt="Aambal Resort" />
+      <img
+        v-if="header?.logo?.url"
+        :src="header.logo.url"
+        :alt="header.logo.alt_text || 'Aambal Resort'"
+      />
     </NuxtLink>
 
 
     <!-- RIGHT SIDE -->
     <div class="nav__actions">
-      <NuxtLink to="/contact" class="nav__link">Contact</NuxtLink>
-      <NuxtLink to="/book" class="nav__cta">Book a stay</NuxtLink>
+      <NuxtLink
+        v-if="header?.booking_button?.data?.button_label"
+        :to="header.booking_button.data.button_url || '/book'"
+        class="nav__cta"
+      >
+        {{ header.booking_button.data.button_label }}
+      </NuxtLink>
     </div>
 
   </header>
@@ -54,9 +64,14 @@
 
 
 <script setup>
+const props = defineProps({
+  header: { type: Object, default: null },
+})
+
 // Route of your booking page
 const BOOKING_PATH = '/book'
 
+const { $lenis } = useNuxtApp()
 const route = useRoute()
 const introDone = useState('introDone', () => false)
 
@@ -71,6 +86,25 @@ const isSolid = computed(() => route.path.startsWith(BOOKING_PATH))
 
 function closeMenu() {
   menuOpen.value = false
+}
+
+function onMenuClick(url) {
+  closeMenu()
+  if (typeof window === 'undefined' || !url) return
+  const [pathPart, hashPart] = url.split('#')
+  const targetPath = (pathPart || '/').split('?')[0] || '/'
+  if (route.path === targetPath && hashPart) {
+    nextTick(() => {
+      const el = document.getElementById(hashPart)
+      if (!el) return
+      if ($lenis) {
+        $lenis.start()
+        $lenis.scrollTo(el, { offset: hashPart === 'hero' ? 0 : -80 })
+      } else {
+        el.scrollIntoView({ behavior: 'smooth' })
+      }
+    })
+  }
 }
 
 // Close the dropdown whenever the route changes

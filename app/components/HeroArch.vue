@@ -139,7 +139,6 @@ onMounted(() => {
     lockScroll()
   } else {
     introDone.value = true
-    stageCream.value = true
   }
 
   const startAnimations = () => {
@@ -208,10 +207,10 @@ onMounted(() => {
     }, heroEl.value)
   }
 
-  if (imgEl.value.complete) {
+  if (imgEl.value?.complete && imgEl.value.naturalWidth > 0) {
     startAnimations()
   } else {
-    imgEl.value.addEventListener('load', startAnimations, { once: true })
+    imgEl.value?.addEventListener('load', startAnimations, { once: true })
   }
 })
 

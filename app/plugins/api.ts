@@ -13,10 +13,13 @@ export default defineNuxtPlugin(() => {
     const currentBranch = config.public.currentBranch as string | undefined
     const isLive = !liveBranch || liveBranch === currentBranch
 
-    let path = `/api/public/v1/${type}`
+    let path = `${type}`
     if (type !== 'blogs' && resource) path += `/${resource}`
-    if (type === 'collection-types' && slug) path += `/entries/${encodeURIComponent(slug)}`
-    else if (type === 'blogs' && resource) path += `/${encodeURIComponent(resource)}`
+    if (type === 'collection-types') {
+      path += slug ? `/entries/${encodeURIComponent(slug)}` : '/entries'
+    } else if (type === 'blogs' && resource) {
+      path += `/${encodeURIComponent(resource)}`
+    }
 
     const mergedQuery = {
       ...(isLive && { env: 'live' }),
@@ -24,7 +27,11 @@ export default defineNuxtPlugin(() => {
       ...options.query,
     }
 
-    return $fetch(`${baseURL}${path}`, { ...options, query: mergedQuery })
+    const url = import.meta.server
+      ? `${baseURL}/api/public/v1/${path}`
+      : `/api/cms/${path}`
+
+    return $fetch(url, { ...options, query: mergedQuery })
   }
 
   return { provide: { api: apiFetcher } }
